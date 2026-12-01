@@ -143,14 +143,16 @@ if ($addrDir -and -not (Test-Path -LiteralPath $addrDir -PathType Container)) {
 [System.IO.File]::WriteAllText($addrFile, $Address, (New-Object System.Text.UTF8Encoding($false)))
 
 $cmd = (Get-Content -LiteralPath $template -Raw).Trim()
-$pattern = '--quickPlaySingleplayer(?:\s+"[^"]*"|\s+\S+)'
-if ($cmd -match $pattern) {
-    # Normal case: the launcher passed --quickPlaySingleplayer <world>; swap it.
-    $newCmd = [regex]::Replace($cmd, $pattern, { param($m) '--quickPlayMultiplayer "' + $Address + '"' })
-} else {
-    # Main-menu fallback case: no quick-play arg was passed, so just add ours.
-    $newCmd = $cmd + ' --quickPlayMultiplayer "' + $Address + '"'
+# Remove every existing Quick Play argument (singleplayer, multiplayer, realms), then add ours.
+$newCmd = $cmd
+foreach ($pattern in @(
+    '--quickPlaySingleplayer(?:\s+"[^"]*"|\s+\S+)',
+    '--quickPlayMultiplayer(?:\s+"[^"]*"|\s+\S+)',
+    '--quickPlayRealms(?:\s+"[^"]*"|\s+\S+)'
+)) {
+    $newCmd = [regex]::Replace($newCmd, $pattern, '')
 }
+$newCmd = $newCmd.Trim() + ' --quickPlayMultiplayer "' + $Address + '"'
 
 $tokens = @(Split-WindowsCommandLine -Line $newCmd)
 $exe = $tokens[0]
