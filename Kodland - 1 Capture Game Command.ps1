@@ -5,6 +5,12 @@ function Resolve-KodlandDataDir {
         return $env:KODLAND_DATA_DIR
     }
 
+    # Keep in sync with scripts 2 and 3: a portable join-template.txt next to the scripts wins,
+    # so a fresh capture overwrites the file those scripts will actually read.
+    if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'join-template.txt') -PathType Leaf) {
+        return $PSScriptRoot
+    }
+
     $candidates = @()
     $appData = [Environment]::GetFolderPath('ApplicationData')
     if ($appData) { $candidates += (Join-Path $appData 'KodlandLauncher') }
